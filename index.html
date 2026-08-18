@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لـ ناردين</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Cairo:wght@300;400;600&display=swap');
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Cairo', sans-serif;
+    background: linear-gradient(160deg, #fdf3f0 0%, #f7e6ea 50%, #f2dde6 100%);
+    min-height: 100vh;
+    overflow-x: hidden;
+    color: #5a3d42;
+  }
+
+  /* ---------- LOCK SCREEN ---------- */
+  #lock {
+    position: fixed;
+    inset: 0;
+    z-index: 999;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(circle at 50% 20%, #fbe4e9 0%, #f3d2dc 45%, #e9c2cf 100%);
+    transition: opacity 0.8s ease, visibility 0.8s ease;
+    padding: 24px;
+    text-align: center;
+  }
+  #lock.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+
+  .heart-icon { font-size: 42px; margin-bottom: 10px; animation: pulse 2s infinite ease-in-out; }
+  @keyframes pulse { 0%,100%{transform:scale(1);} 50%{transform:scale(1.12);} }
+
+  #lock h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: 28px;
+    color: #8a4a5c;
+    margin-bottom: 6px;
+  }
+  #lock p.sub { font-size: 14px; color: #a5717f; margin-bottom: 28px; letter-spacing: 0.5px; }
+
+  .dots { display: flex; gap: 12px; margin-bottom: 26px; }
+  .dot {
+    width: 14px; height: 14px; border-radius: 50%;
+    border: 2px solid #c98a9a; background: transparent;
+    transition: background 0.2s ease, transform 0.2s ease;
+  }
+  .dot.filled { background: #c98a9a; transform: scale(1.15); }
+
+  .keypad {
+    display: grid;
+    grid-template-columns: repeat(3, 64px);
+    gap: 14px;
+  }
+  .key {
+    width: 64px; height: 64px;
+    border-radius: 50%;
+    border: 1px solid #dcb0bb;
+    background: rgba(255,255,255,0.55);
+    color: #7a4552;
+    font-size: 20px;
+    font-family: 'Playfair Display', serif;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    backdrop-filter: blur(4px);
+  }
+  .key:active, .key:hover { background: #e9b9c6; color: #fff; transform: scale(0.95); }
+  .key.wide { grid-column: span 1; font-size: 15px; }
+
+  #lock-error { height: 20px; font-size: 13px; color: #b23a4e; margin-top: 14px; }
+
+  /* ---------- INTRO (CANDLES & YES/NO) ---------- */
+  #intro {
+    position: fixed;
+    inset: 0;
+    z-index: 900;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(160deg, #fdf3f0 0%, #f7e6ea 50%, #f2dde6 100%);
+    text-align: center;
+    padding: 24px;
+    transition: opacity 0.6s ease, visibility 0.6s ease;
+  }
+  #intro.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+  .intro-stage { display: none; flex-direction: column; align-items: center; }
+  .intro-stage.active { display: flex; animation: fadeUp 0.7s ease; }
+
+  .cake-emoji { font-size: 60px; margin-bottom: 10px; }
+  #intro h2 { font-family: 'Playfair Display', serif; font-size: 26px; color: #8a4a5c; margin-bottom: 8px; }
+  #intro .hint { font-size: 13px; color: #a5717f; margin-bottom: 30px; }
+
+  .candles-row { display: flex; gap: 18px; margin-bottom: 10px; }
+  .candle {
+    font-size: 40px;
+    cursor: pointer;
+    user-select: none;
+    transition: transform 0.2s ease, filter 0.3s ease;
+  }
+  .candle:hover { transform: scale(1.12); }
+  .candle.blown { filter: grayscale(1) opacity(0.5); transform: scale(0.9); cursor: default; }
+
+  .yn-row { display: flex; gap: 22px; margin-top: 10px; position: relative; min-height: 70px; align-items: center; justify-content: center; width: 100%; max-width: 300px; }
+  .btn-yes, .btn-no {
+    padding: 14px 34px;
+    border-radius: 30px;
+    font-family: 'Cairo', sans-serif;
+    font-size: 16px;
+    font-weight: 600;
+    border: none;
+    cursor: pointer;
+  }
+  .btn-yes {
+    background: linear-gradient(135deg, #e58fa1, #d6738a);
+    color: #fff;
+    box-shadow: 0 10px 24px rgba(214,115,138,0.4);
+    transition: transform 0.15s ease;
+  }
+  .btn-yes:hover { transform: scale(1.06); }
+  .btn-no {
+    background: #fff;
+    color: #b9717f;
+    border: 1px solid #e3b7c1;
+    position: relative;
+    transition: transform 0.15s ease, left 0.15s ease, top 0.15s ease;
+  }
+
+  /* ---------- MAIN CONTENT ---------- */
+  #main { display: none; }
+  #main.show { display: block; }
+
+  .section {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 60px 24px;
+    position: relative;
+  }
+
+  /* Hero */
+  #hero { background: linear-gradient(160deg, #fdf3f0, #f7e6ea); }
+  #hero .eyebrow { letter-spacing: 3px; font-size: 12px; color: #b98494; text-transform: uppercase; margin-bottom: 18px; }
+  #hero h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(38px, 9vw, 64px);
+    color: #7a3a4a;
+    line-height: 1.25;
+    margin-bottom: 18px;
+  }
+  #hero h1 span { color: #d67d92; }
+  #hero p { max-width: 480px; color: #8a5c66; font-size: 16px; line-height: 1.9; margin-bottom: 34px; }
+  .scroll-hint { font-size: 13px; color: #b98494; animation: bob 2s infinite; }
+  @keyframes bob { 0%,100%{transform:translateY(0);} 50%{transform:translateY(8px);} }
+
+  #hero h1, #hero p, #hero .eyebrow, #hero .scroll-hint { opacity: 0; }
+  #hero.animate .eyebrow { animation: fadeUp 0.8s ease forwards; }
+  #hero.animate h1 { animation: fadeUp 0.9s ease 0.15s forwards; }
+  #hero.animate p { animation: fadeUp 0.9s ease 0.3s forwards; }
+  #hero.animate .scroll-hint { animation: fadeUp 0.9s ease 0.45s forwards; }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Letter */
+  #letter { background: #fbeef1; }
+  .letter-card {
+    max-width: 560px;
+    background: #fffaf9;
+    border-radius: 4px;
+    padding: 46px 38px;
+    box-shadow: 0 20px 50px rgba(122,58,74,0.15);
+    position: relative;
+    border: 1px solid #f0d3da;
+  }
+  .letter-card::before {
+    content: '“';
+    font-family: 'Playfair Display', serif;
+    position: absolute;
+    top: -10px; right: 24px;
+    font-size: 70px;
+    color: #f0c3cf;
+  }
+  .letter-card h2 { font-family: 'Playfair Display', serif; color: #8a4a5c; font-size: 24px; margin-bottom: 20px; }
+  .letter-card p { color: #6d4750; font-size: 16px; line-height: 2.1; text-align: right; white-space: pre-line; }
+  .letter-card .sign { margin-top: 26px; font-family: 'Playfair Display', serif; font-style: italic; color: #b9707f; font-size: 18px; text-align: left; }
+
+  /* Gallery */
+  #gallery { background: linear-gradient(160deg, #f7e6ea, #f2dde6); padding-bottom: 80px; }
+  #gallery h2 { font-family: 'Playfair Display', serif; font-size: 30px; color: #7a3a4a; margin-bottom: 8px; }
+  #gallery .sub { color: #a5717f; font-size: 14px; margin-bottom: 40px; }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 18px;
+    max-width: 900px;
+    width: 100%;
+  }
+  .grid figure {
+    margin: 0; border-radius: 10px; overflow: hidden;
+    box-shadow: 0 12px 30px rgba(122,58,74,0.18);
+    transform: rotate(var(--r, 0deg));
+    transition: transform 0.3s ease;
+    background: #fff;
+    padding: 8px 8px 14px 8px;
+  }
+  .grid figure:nth-child(odd) { --r: -2deg; }
+  .grid figure:nth-child(even) { --r: 2deg; }
+  .grid figure:hover { transform: rotate(0deg) scale(1.04); z-index: 5; }
+  .grid img { width: 100%; height: 230px; object-fit: cover; border-radius: 6px; display: block; }
+
+  /* ---------- SCROLL REVEAL ---------- */
+  .reveal {
+    opacity: 0;
+    transform: translateY(36px);
+    transition: opacity 0.9s cubic-bezier(.2,.7,.3,1), transform 0.9s cubic-bezier(.2,.7,.3,1);
+  }
+  .reveal.in-view { opacity: 1; transform: translateY(0); }
+  .reveal-scale { opacity: 0; transform: scale(0.85); transition: opacity 0.8s ease, transform 0.8s cubic-bezier(.2,.7,.3,1); }
+  .reveal-scale.in-view { opacity: 1; transform: scale(1); }
+</style>
+</head>
+<body>
+
+  <!-- LOCK SCREEN -->
+  <div id="lock">
+    <div class="heart-icon">💗</div>
+    <h1>هدية خاصة</h1>
+    <p class="sub">من ماثيو &nbsp;·&nbsp; إلى ناردين</p>
+    <div class="dots" id="dots">
+      <div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div>
+    </div>
+    <div class="keypad" id="keypad">
+      <button class="key" data-k="1">1</button>
+      <button class="key" data-k="2">2</button>
+      <button class="key" data-k="3">3</button>
+      <button class="key" data-k="4">4</button>
+      <button class="key" data-k="5">5</button>
+      <button class="key" data-k="6">6</button>
+      <button class="key" data-k="7">7</button>
+      <button class="key" data-k="8">8</button>
+      <button class="key" data-k="9">9</button>
+      <button class="key wide" data-k="clear">مسح</button>
+      <button class="key" data-k="0">0</button>
+      <button class="key wide" data-k="back">⌫</button>
+    </div>
+    <div id="lock-error"></div>
+  </div>
+
+  <!-- CANDLES + YES/NO INTRO -->
+  <div id="intro" class="hidden">
+    <div class="intro-stage active" id="stage-candles">
+      <div class="cake-emoji">🎂</div>
+      <h2>عيد ميلاد سعيد يا ناردين</h2>
+      <div class="hint">فطفي الشمعات الأول ✨</div>
+      <div class="candles-row" id="candlesRow">
+        <span class="candle" data-c="1">🕯️</span>
+        <span class="candle" data-c="2">🕯️</span>
+        <span class="candle" data-c="3">🕯️</span>
+      </div>
+    </div>
+
+    <div class="intro-stage" id="stage-yesno">
+      <div class="cake-emoji">🎁</div>
+      <h2>جاهزة تستلمي هديتك؟</h2>
+      <div class="yn-row" id="ynRow">
+        <button class="btn-yes" id="btnYes">YES</button>
+        <button class="btn-no" id="btnNo">NO</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN CONTENT -->
+  <div id="main">
+    <section class="section" id="hero">
+      <div class="eyebrow">لأجمل حد في حياتي</div>
+      <h1>ناردين، <span>الصفحة دي كلها ليكي</span></h1>
+      <p>كل صورة هنا لحظة، وكل لحظة فيها إنتي كنتي سبب البسمة. اسكرولي واتفرجي 💗</p>
+      <div class="scroll-hint">↓ اسكرولي تحت</div>
+    </section>
+
+    <section class="section" id="letter">
+      <div class="letter-card reveal">
+        <h2>لناردين</h2>
+        <p>ناردين الغالية،
+
+من ساعة ما دخلتي حياتي وكل حاجة بقت لها طعم تاني. الضحكة اللي بتضحكيها، والكلام اللي بنقوله سوا، وحتى السكوت لما بنبقى مع بعض... كله بيحسسني إني محظوظ إني عرفتك.
+
+كل صورة من الصور دي فيها ذكرى بحبها، وكل لحظة عدت مع بعض كانت أجمل من اللي قبلها.
+
+شكراً إنك دايماً جنبي، وشكراً إنك إنتي إنتي. بحبك أوي.</p>
+        <div class="sign">— ماثيو</div>
+      </div>
+    </section>
+
+    <section class="section" id="gallery">
+      <h2 class="reveal">لحظاتنا 💕</h2>
+      <div class="sub reveal">كل صورة فيها حكاية</div>
+      <div class="grid">
+        <figure class="reveal-scale"><img src="https://picsum.photos/400/300" alt="لحظاتنا"></figure>
+        <figure class="reveal-scale"><img src="https://picsum.photos/401/300" alt="ذكريات"></figure>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // ---------- PASSCODE LOCK ----------
+    let enteredCode = "";
+    const dots = document.querySelectorAll('.dot');
+
+    function updateDots() {
+      dots.forEach((dot, idx) => {
+        if (idx < enteredCode.length) dot.classList.add('filled');
+        else dot.classList.remove('filled');
+      });
+    }
+
+    document.querySelectorAll('.key').forEach(key => {
+      key.addEventListener('click', () => {
+        const k = key.getAttribute('data-k');
+        if (k === 'clear') {
+          enteredCode = "";
+        } else if (k === 'back') {
+          enteredCode = enteredCode.slice(0, -1);
+        } else if (enteredCode.length < 4) {
+          enteredCode += k;
+        }
+        updateDots();
+
+        if (enteredCode.length === 4) {
+          setTimeout(() => {
+            document.getElementById('lock').classList.add('hidden');
+            document.getElementById('intro').classList.remove('hidden');
+          }, 300);
+        }
+      });
+    });
+
+    // ---------- CANDLES ----------
+    let blownCount = 0;
+    const candles = document.querySelectorAll('.candle');
+    candles.forEach(c => {
+      c.addEventListener('click', () => {
+        if (c.classList.contains('blown')) return;
+        c.classList.add('blown');
+        c.textContent = '💨';
+        blownCount++;
+        if (blownCount === candles.length) {
+          setTimeout(() => {
+            document.getElementById('stage-candles').classList.remove('active');
+            document.getElementById('stage-yesno').classList.add('active');
+          }, 600);
+        }
+      });
+    });
+
+    // ---------- YES / NO ----------
+    const btnNo = document.getElementById('btnNo');
+    const btnYes = document.getElementById('btnYes');
+    const ynRow = document.getElementById('ynRow');
+
+    function dodgeNo() {
+      const maxX = 100;
+      const maxY = 40;
+      const x = (Math.random() * maxX) - (maxX / 2);
+      const y = (Math.random() * maxY) - (maxY / 2);
+      btnNo.style.position = 'relative';
+      btnNo.style.left = x + 'px';
+      btnNo.style.top = y + 'px';
+    }
+
+    btnNo.addEventListener('click', (e) => { e.preventDefault(); dodgeNo(); });
+    btnNo.addEventListener('touchstart', (e) => { e.preventDefault(); dodgeNo(); });
+    btnNo.addEventListener('mouseover', dodgeNo);
+
+    btnYes.addEventListener('click', () => {
+      document.getElementById('intro').classList.add('hidden');
+      const main = document.getElementById('main');
+      main.classList.add('show');
+      document.getElementById('hero').classList.add('animate');
+    });
+
+    // ---------- SCROLL REVEAL ----------
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('in-view');
+        }
+      });
+    }, { threshold: 0.15 });
+
+    document.querySelectorAll('.reveal, .reveal-scale').forEach(el => observer.observe(el));
+  </script>
+</body>
+</html>
